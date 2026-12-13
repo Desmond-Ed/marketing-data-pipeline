@@ -1,8 +1,8 @@
 # Project report and agent handoff
 
-**Last checked:** 2026-11-25
+**Last checked:** 2026-12-13
 **Repository:** `Desmond-Ed/marketing-data-pipeline`
-**Implementation baseline:** `a9e8c82` (`feat: add dry-run and manual pipeline workflows`)
+**Implementation baseline:** UI/UX & reporting-layer polish (BI-ready SQL labels/freshness columns, Sheets KPI fields, CLI & GitHub Actions Step Summary, Mermaid README)
 **Purpose:** Give a new coding agent a ground-up, evidence-based understanding of the project and its actual state.
 
 ## 1. What this project is
@@ -42,13 +42,16 @@ HubSpot Contacts API
 - `npm run setup:bq` succeeded and reported that all three base tables already existed.
 - Two subsequent authenticated pipeline runs both succeeded with **302 extracted, 287 accepted contacts loaded, 15 rejected, and both SQL models built**. BigQuery confirmed the contacts partition remained at 287 rows after the second run, and both successful records were present in `pipeline_runs`.
 - On 2026-11-25, workflow run [45678974894](https://github.com/Desmond-Ed/marketing-data-pipeline/actions/runs/45678974894) succeeded after the Sheets publisher was deployed. It loaded **287 accepted contacts**, recorded **15 rejects**, and logged `reports_published` for **208 Leads by day rows, 50 Funnel rows, and 8 Pipeline runs rows**.
-- The project owner confirmed all three Looker Studio reports (Contacts by lifecycle stage, Leads by signup date, and Pipeline runs) display correctly. They are separate reports; a publicly accessible dashboard URL has not been recorded.
+- Daily scheduled GitHub Actions runs (`05:15 UTC`) have since executed and succeeded consecutively (e.g., run `49156325591` on 2026-12-13: 302 extracted, 287 loaded, 15 rejected, 208 Leads by day rows, 50 Funnel rows, 25 Pipeline runs rows).
+- A public Looker Studio dashboard is live at `https://datastudio.google.com/reporting/f517ada2-4800-4078-92be-2926c07fe757` (synthetic/test data) and linked from `README.md`.
+- SQL reporting models (`01_rpt_leads_by_source_daily.sql`, `02_rpt_funnel.sql`) and `src/reports/sheets.js` now append BI-ready display labels (`lead_source_label`, `lifecycle_stage_label`), data freshness watermarks (`snapshot_date`, `refreshed_at`), and pipeline-health KPI helpers (`reject_rate`, `duration_sec`, `is_success`) while preserving existing column order for backward compatibility.
+- `src/summary.js` adds a human-readable CLI run summary (written to `stderr` so `stdout` remains pure NDJSON) and automatic GitHub Actions Job Summary (`$GITHUB_STEP_SUMMARY`) Markdown output.
 - A controlled run with a temporary invalid token exited non-zero and wrote a `failed` record to `pipeline_runs`; `.env` was not changed. BigQuery confirmed the daily reject breakdown was 15 `missing_email`.
-- The zero-row partition replacement and Google Sheets publisher have unit coverage. The latest local test run passed: **4 test files, 16 tests**.
+- The zero-row partition replacement, Google Sheets publisher, and run summaries have unit coverage. Latest local test run: **5 test files, 19 tests**.
 
 ### Not present or not yet verified
 
-- A README is checked in. Google Sheets publishing has succeeded and the owner confirmed all three Looker Studio reports display. No public Looker Studio dashboard URL or screenshot is recorded.
+- Looker Studio report edits (switching Funnel bar chart from `Record Count` to `SUM(contacts)`, displaying the new `lifecycle_stage_label` and freshness fields, adding KPI scorecards/filters, and enabling `Fit to width` for mobile) require the owner's Google account in Looker Studio Edit mode.
 - The GitHub workflow publishes to the configured report sheet when `REPORT_SHEET_ID` is set.
 - `HUBSPOT_TOKEN`, `GCP_SA_KEY`, and `GCP_PROJECT_ID` are configured in GitHub Actions. The repository variable and secret names are not secret values and may be referenced in workflow configuration.
 - Workflow actions use the current major tags checked for this change: `actions/checkout@v7`, `actions/setup-node@v7`, and `google-github-actions/auth@v3`.

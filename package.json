@@ -1,17 +1,25 @@
 {
   "name": "marketing-data-pipeline",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Node.js HubSpot-to-BigQuery marketing ETL pipeline with data-quality gates, SQL reporting models, Google Sheets publishing, and Looker Studio dashboard integration.",
+  "main": "src/run.js",
   "scripts": {
     "test": "vitest run",
     "setup:bq": "node scripts/setup-bigquery.js",
     "seed": "node scripts/seed-hubspot.js",
     "pipeline": "node src/run.js"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "keywords": [
+    "etl",
+    "data-pipeline",
+    "hubspot",
+    "bigquery",
+    "google-sheets",
+    "looker-studio",
+    "nodejs"
+  ],
+  "author": "Desmond Eguono",
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=20"
