@@ -33,18 +33,37 @@ function makeBigQuery({ leads = [], funnel = [], runs = [] } = {}) {
 }
 
 describe('publishReports', () => {
-  it('publishes typed aggregate report data in one spreadsheet batch', async () => {
+  it('publishes typed aggregate report data with labels and freshness fields in one batch', async () => {
     const bq = makeBigQuery({
-      leads: [{ signup_date: { value: '2026-11-25' }, lead_source: 'google', leads: '3' }],
-      funnel: [{ lifecycle_stage: 'lead', stage_order: 2, lead_source: 'google', contacts: '3' }],
+      leads: [{
+        signup_date: { value: '2026-11-25' },
+        lead_source: 'google',
+        leads: '3',
+        lead_source_label: 'Google Ads',
+        snapshot_date: { value: '2026-11-25' },
+        refreshed_at: { value: '2026-11-25T05:15:00Z' },
+      }],
+      funnel: [{
+        lifecycle_stage: 'marketingqualifiedlead',
+        stage_order: 3,
+        lead_source: 'google',
+        contacts: '3',
+        lifecycle_stage_label: 'Marketing Qualified Lead (MQL)',
+        lead_source_label: 'Google Ads',
+        snapshot_date: { value: '2026-11-25' },
+        refreshed_at: { value: '2026-11-25T05:15:00Z' },
+      }],
       runs: [{
         started_at: { value: '2026-11-25T05:15:00Z' },
         snapshot_date: { value: '2026-11-25' },
         status: 'success',
-        rows_extracted: '3',
-        rows_loaded: '3',
-        rows_rejected: '0',
-        duration_ms: '1200',
+        rows_extracted: '302',
+        rows_loaded: '287',
+        rows_rejected: '15',
+        duration_ms: '10477',
+        reject_rate: '0.0497',
+        duration_sec: '10.48',
+        is_success: '1',
       }],
     });
     const sheets = makeSheets();
@@ -61,8 +80,31 @@ describe('publishReports', () => {
     expect(leadWrite.updateCells.rows[1].values[0].userEnteredValue.numberValue).toBe(46_351);
     expect(leadWrite.updateCells.rows[1].values[1].userEnteredValue.stringValue).toBe('google');
     expect(leadWrite.updateCells.rows[1].values[2].userEnteredValue.numberValue).toBe(3);
-    expect(JSON.stringify(requestBody)).not.toContain('email_hash');
-    expect(JSON.stringify(requestBody)).not.toContain('contact_id');
+    expect(leadWrite.updateCells.rows[1].values[3].userEnteredValue.stringValue).toBe('Google Ads');
+    expect(leadWrite.updateCells.rows[1].values[4].userEnteredValue.numberValue).toBe(46_351);
+
+    const funnelWrite = requestBody.requests.find(
+      (request) => request.updateCells?.start?.sheetId === 1,
+    );
+    expect(funnelWrite.updateCells.rows[1].values[4].userEnteredValue.stringValue)
+      .toBe('Marketing Qualified Lead (MQL)');
+
+    const runsWrite = requestBody.requests.find(
+      (request) => request.updateCells?.start?.sheetId === 2,
+    );
+    expect(runsWrite.updateCells.rows[1].values[7].userEnteredValue.numberValue).toBe(0.0497);
+    expect(runsWrite.updateCells.rows[1].values[8].userEnteredValue.numberValue).toBe(10.48);
+    expect(runsWrite.updateCells.rows[1].values[9].userEnteredValue.numberValue).toBe(1);
+
+    const percentFormat = requestBody.requests.find(
+      (request) => request.repeatCell?.cell?.userEnteredFormat?.numberFormat?.type === 'PERCENT',
+    );
+    expect(percentFormat).toBeDefined();
+
+    const serialized = JSON.stringify(requestBody);
+    expect(serialized).not.toContain('email_hash');
+    expect(serialized).not.toContain('contact_id');
+    expect(serialized).not.toContain('"error"');
   });
 
   it('clears stale report rows and retains headers when query results are empty', async () => {

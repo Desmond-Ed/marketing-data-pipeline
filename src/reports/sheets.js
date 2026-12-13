@@ -6,34 +6,75 @@ const REPORTS = [
   {
     title: 'Leads by day',
     query: (cfg) => `
-      SELECT signup_date, lead_source, leads
+      SELECT signup_date, lead_source, leads, lead_source_label, snapshot_date, refreshed_at
       FROM \`${cfg.projectId}.${cfg.dataset}.rpt_leads_by_source_daily\`
       ORDER BY signup_date, lead_source`,
-    headers: ['signup_date', 'lead_source', 'leads'],
+    headers: [
+      'signup_date',
+      'lead_source',
+      'leads',
+      'lead_source_label',
+      'snapshot_date',
+      'refreshed_at',
+    ],
     columns: [
       { key: 'signup_date', type: 'date' },
       { key: 'lead_source', type: 'string' },
       { key: 'leads', type: 'number' },
+      { key: 'lead_source_label', type: 'string' },
+      { key: 'snapshot_date', type: 'date' },
+      { key: 'refreshed_at', type: 'timestamp' },
     ],
   },
   {
     title: 'Funnel',
     query: (cfg) => `
-      SELECT lifecycle_stage, stage_order, lead_source, contacts
+      SELECT
+        lifecycle_stage,
+        stage_order,
+        lead_source,
+        contacts,
+        lifecycle_stage_label,
+        lead_source_label,
+        snapshot_date,
+        refreshed_at
       FROM \`${cfg.projectId}.${cfg.dataset}.rpt_funnel\`
       ORDER BY stage_order, lead_source`,
-    headers: ['lifecycle_stage', 'stage_order', 'lead_source', 'contacts'],
+    headers: [
+      'lifecycle_stage',
+      'stage_order',
+      'lead_source',
+      'contacts',
+      'lifecycle_stage_label',
+      'lead_source_label',
+      'snapshot_date',
+      'refreshed_at',
+    ],
     columns: [
       { key: 'lifecycle_stage', type: 'string' },
       { key: 'stage_order', type: 'number' },
       { key: 'lead_source', type: 'string' },
       { key: 'contacts', type: 'number' },
+      { key: 'lifecycle_stage_label', type: 'string' },
+      { key: 'lead_source_label', type: 'string' },
+      { key: 'snapshot_date', type: 'date' },
+      { key: 'refreshed_at', type: 'timestamp' },
     ],
   },
   {
     title: 'Pipeline runs',
     query: (cfg) => `
-      SELECT started_at, snapshot_date, status, rows_extracted, rows_loaded, rows_rejected, duration_ms
+      SELECT
+        started_at,
+        snapshot_date,
+        status,
+        rows_extracted,
+        rows_loaded,
+        rows_rejected,
+        duration_ms,
+        ROUND(SAFE_DIVIDE(rows_rejected, rows_extracted), 4) AS reject_rate,
+        ROUND(SAFE_DIVIDE(duration_ms, 1000), 2) AS duration_sec,
+        CASE WHEN status = 'success' THEN 1 ELSE 0 END AS is_success
       FROM \`${cfg.projectId}.${cfg.dataset}.pipeline_runs\`
       ORDER BY started_at DESC
       LIMIT 100`,
@@ -45,6 +86,9 @@ const REPORTS = [
       'rows_loaded',
       'rows_rejected',
       'duration_ms',
+      'reject_rate',
+      'duration_sec',
+      'is_success',
     ],
     columns: [
       { key: 'started_at', type: 'timestamp' },
@@ -54,6 +98,9 @@ const REPORTS = [
       { key: 'rows_loaded', type: 'number' },
       { key: 'rows_rejected', type: 'number' },
       { key: 'duration_ms', type: 'number' },
+      { key: 'reject_rate', type: 'percent' },
+      { key: 'duration_sec', type: 'number' },
+      { key: 'is_success', type: 'number' },
     ],
   },
 ];
@@ -89,7 +136,7 @@ function cellValue(value, type) {
     const serial = dateSerial(raw, type);
     return { userEnteredValue: { numberValue: serial } };
   }
-  if (type === 'number') {
+  if (type === 'number' || type === 'percent') {
     const number = Number(raw);
     if (!Number.isFinite(number)) throw new Error('Invalid numeric value returned from BigQuery');
     return { userEnteredValue: { numberValue: number } };
@@ -102,6 +149,13 @@ function reportRows(report, rows) {
     report.headers.map((value) => ({ userEnteredValue: { stringValue: value } })),
     ...rows.map((row) => report.columns.map(({ key, type }) => cellValue(row[key], type))),
   ];
+}
+
+function numberFormatFor(type) {
+  if (type === 'date') return { type: 'DATE', pattern: 'yyyy-mm-dd' };
+  if (type === 'timestamp') return { type: 'DATE_TIME', pattern: 'yyyy-mm-dd hh:mm:ss' };
+  if (type === 'percent') return { type: 'PERCENT', pattern: '0.0%' };
+  return null;
 }
 
 function reportRequests(report, sheetId, rows) {
@@ -136,7 +190,8 @@ function reportRequests(report, sheetId, rows) {
   ];
 
   report.columns.forEach(({ type }, columnIndex) => {
-    if (type !== 'date' && type !== 'timestamp') return;
+    const numberFormat = numberFormatFor(type);
+    if (!numberFormat) return;
     requests.push({
       repeatCell: {
         range: {
@@ -146,12 +201,7 @@ function reportRequests(report, sheetId, rows) {
           endColumnIndex: columnIndex + 1,
         },
         cell: {
-          userEnteredFormat: {
-            numberFormat: {
-              type: type === 'date' ? 'DATE' : 'DATE_TIME',
-              pattern: type === 'date' ? 'yyyy-mm-dd' : 'yyyy-mm-dd hh:mm:ss',
-            },
-          },
+          userEnteredFormat: { numberFormat },
         },
         fields: 'userEnteredFormat.numberFormat',
       },
