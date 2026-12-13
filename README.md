@@ -1,6 +1,9 @@
 # Marketing Data Pipeline
 
 [![CI](https://github.com/Desmond-Ed/marketing-data-pipeline/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Desmond-Ed/marketing-data-pipeline/actions/workflows/ci.yml)
+[![Scheduled Pipeline](https://github.com/Desmond-Ed/marketing-data-pipeline/actions/workflows/pipeline.yml/badge.svg)](https://github.com/Desmond-Ed/marketing-data-pipeline/actions/workflows/pipeline.yml)
+[![Live Dashboard](https://img.shields.io/badge/Live%20Dashboard-Looker%20Studio-4285F4?logo=googleanalytics&logoColor=white)](https://datastudio.google.com/reporting/f517ada2-4800-4078-92be-2926c07fe757)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 A Node.js pipeline that extracts HubSpot CRM contacts, validates and deduplicates them, loads privacy-minimized records into BigQuery, and publishes aggregate reports to a Looker Studio dashboard. It includes data-quality gates, retry handling, and a GitHub Actions workflow scheduled to run daily.
 
