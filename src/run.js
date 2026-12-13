@@ -11,6 +11,7 @@ import { runModels } from './bigquery/model.js';
 import { CONTACT_SCHEMA, REJECT_SCHEMA, RUN_SCHEMA } from './bigquery/schemas.js';
 import { log } from './logger.js';
 import { publishReports } from './reports/sheets.js';
+import { formatRunSummary, formatStepSummaryMarkdown, writeStepSummary } from './summary.js';
 
 const MAX_REJECT_RATE = 0.2;
 
@@ -40,6 +41,7 @@ export async function runPipeline({
   buildModels = runModels,
   publish = publishReports,
   logger = log,
+  writeSummary = writeStepSummary,
   now = () => new Date(),
 } = {}) {
   const started = now();
@@ -60,6 +62,7 @@ export async function runPipeline({
   let dataset;
   let runsTable;
   let runLogError;
+  let reportCounts = null;
 
   logger('info', 'run_start', { runId, snapshotDate, dryRun });
 
@@ -88,6 +91,7 @@ export async function runPipeline({
       extracted: records.length,
       valid: rows.length,
       rejected: rejects.length,
+      rejectRatePct: Number((rejectRate * 100).toFixed(1)),
     });
     if (rejectRate > MAX_REJECT_RATE) {
       throw new Error(`Quality gate: reject rate ${(rejectRate * 100).toFixed(1)}% is above the limit`);
@@ -149,25 +153,41 @@ export async function runPipeline({
     }
   }
 
-  if (runLogError) throw runLogError;
-  if (run.status === 'failed') throw new Error(run.error);
+  if (runLogError) {
+    await writeSummary(formatStepSummaryMarkdown(run, { dryRun, reportCounts })).catch(() => {});
+    throw runLogError;
+  }
+  if (run.status === 'failed') {
+    await writeSummary(formatStepSummaryMarkdown(run, { dryRun, reportCounts })).catch(() => {});
+    throw new Error(run.error);
+  }
   if (!dryRun && cfg.reportSheetId) {
     try {
-      const reportCounts = await publish({ bq, cfg });
+      reportCounts = await publish({ bq, cfg });
       logger('info', 'reports_published', reportCounts);
     } catch (error) {
       logger('error', 'reports_publish_failed', { error: errorMessage(error) });
+      await writeSummary(formatStepSummaryMarkdown(
+        { ...run, status: 'failed', error: errorMessage(error).slice(0, 500) },
+        { dryRun, reportCounts },
+      )).catch(() => {});
       throw error;
     }
   } else if (!dryRun) {
     logger('info', 'reports_publish_skipped', { reason: 'REPORT_SHEET_ID is not configured' });
   }
-  return run;
+  await writeSummary(formatStepSummaryMarkdown(run, { dryRun, reportCounts })).catch(() => {});
+  return { ...run, ...(reportCounts ? { reportCounts } : {}) };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  runPipeline().catch((error) => {
-    console.error(error);
-    process.exitCode = 1;
-  });
+  const dryRun = process.env.DRY_RUN === '1';
+  runPipeline({ dryRun })
+    .then((result) => {
+      process.stderr.write(formatRunSummary(result, { dryRun, reportCounts: result.reportCounts }));
+    })
+    .catch((error) => {
+      console.error(error);
+      process.exitCode = 1;
+    });
 }
