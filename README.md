@@ -2,13 +2,13 @@
 
 [![CI](https://github.com/Desmond-Ed/marketing-data-pipeline/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Desmond-Ed/marketing-data-pipeline/actions/workflows/ci.yml)
 [![Scheduled Pipeline](https://github.com/Desmond-Ed/marketing-data-pipeline/actions/workflows/pipeline.yml/badge.svg)](https://github.com/Desmond-Ed/marketing-data-pipeline/actions/workflows/pipeline.yml)
-[![Live Dashboard](https://img.shields.io/badge/Live%20Dashboard-Looker%20Studio-4285F4?logo=googleanalytics&logoColor=white)](https://lookerstudio.google.com/reporting/f517ada2-4800-4078-92be-2926c07fe757)
+[![Live Dashboard](https://img.shields.io/badge/Live%20Dashboard-Looker%20Studio-4285F4?logo=googleanalytics&logoColor=white)](https://datastudio.google.com/reporting/f517ada2-4800-4078-92be-2926c07fe757)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933?logo=node.js&logoColor=white)](package.json)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 A production-minded Node.js ETL pipeline that extracts HubSpot CRM contacts, validates and deduplicates records behind automated quality gates, loads privacy-minimized daily partitions into Google BigQuery, builds SQL reporting models, and publishes aggregate-only metrics to Google Sheets for a Looker Studio dashboard.
 
-**[View Live Looker Studio Dashboard](https://lookerstudio.google.com/reporting/f517ada2-4800-4078-92be-2926c07fe757)** *(synthetic/test data)*
+**[View Live Looker Studio Dashboard](https://datastudio.google.com/reporting/f517ada2-4800-4078-92be-2926c07fe757)** *(synthetic/test data)*
 
 ![Marketing Pipeline Dashboard](docs/screenshots/marketing-pipeline-dashboard.png)
 
