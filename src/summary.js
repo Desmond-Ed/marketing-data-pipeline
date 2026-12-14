@@ -50,7 +50,7 @@ export function formatRunSummary(run, { dryRun = false, reportCounts = null } = 
 export function formatStepSummaryMarkdown(run, { dryRun = false, reportCounts = null } = {}) {
   const statusBadge = run.status === 'success' ? 'PASS' : 'FAIL';
   const lines = [
-    `## Marketing Data Pipeline — ${statusBadge}`,
+    `## Marketing Data Pipeline: ${statusBadge}`,
     '',
     '| Metric | Value |',
     '| :--- | :--- |',

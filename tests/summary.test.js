@@ -58,7 +58,7 @@ describe('summary formatting', () => {
       expect(await writeStepSummary(md, '')).toBe(false);
       expect(await writeStepSummary(md, target)).toBe(true);
       const written = await readFile(target, 'utf8');
-      expect(written).toContain('Marketing Data Pipeline — PASS');
+      expect(written).toContain('Marketing Data Pipeline: PASS');
       expect(written).toContain('| Leads by day | 208 |');
     } finally {
       await rm(dir, { recursive: true, force: true });

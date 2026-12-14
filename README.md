@@ -2,13 +2,13 @@
 
 [![CI](https://github.com/Desmond-Ed/marketing-data-pipeline/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Desmond-Ed/marketing-data-pipeline/actions/workflows/ci.yml)
 [![Scheduled Pipeline](https://github.com/Desmond-Ed/marketing-data-pipeline/actions/workflows/pipeline.yml/badge.svg)](https://github.com/Desmond-Ed/marketing-data-pipeline/actions/workflows/pipeline.yml)
-[![Live Dashboard](https://img.shields.io/badge/Live%20Dashboard-Looker%20Studio-4285F4?logo=googleanalytics&logoColor=white)](https://datastudio.google.com/reporting/f517ada2-4800-4078-92be-2926c07fe757)
+[![Live Dashboard](https://img.shields.io/badge/Live%20Dashboard-Looker%20Studio-4285F4?logo=googleanalytics&logoColor=white)](https://lookerstudio.google.com/reporting/f517ada2-4800-4078-92be-2926c07fe757)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933?logo=node.js&logoColor=white)](package.json)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 A production-minded Node.js ETL pipeline that extracts HubSpot CRM contacts, validates and deduplicates records behind automated quality gates, loads privacy-minimized daily partitions into Google BigQuery, builds SQL reporting models, and publishes aggregate-only metrics to Google Sheets for a Looker Studio dashboard.
 
-**[View Live Looker Studio Dashboard](https://datastudio.google.com/reporting/f517ada2-4800-4078-92be-2926c07fe757)** *(synthetic/test data)*
+**[View Live Looker Studio Dashboard](https://lookerstudio.google.com/reporting/f517ada2-4800-4078-92be-2926c07fe757)** *(synthetic/test data)*
 
 ![Marketing Pipeline Dashboard](docs/screenshots/marketing-pipeline-dashboard.png)
 
@@ -122,10 +122,10 @@ npm run pipeline
 
 Configure these repository secrets and variables before enabling scheduled runs:
 
-- **Secret `HUBSPOT_TOKEN`** — HubSpot private app token
-- **Secret `GCP_SA_KEY`** — Google service-account JSON
-- **Variable `GCP_PROJECT_ID`** — Google Cloud project ID
-- **Optional Variable `REPORT_SHEET_ID`** — Google Sheets ID containing `Leads by day`, `Funnel`, and `Pipeline runs` tabs (shared with the service account email)
+- **Secret `HUBSPOT_TOKEN`:** HubSpot private app token
+- **Secret `GCP_SA_KEY`:** Google service-account JSON
+- **Variable `GCP_PROJECT_ID`:** Google Cloud project ID
+- **Optional Variable `REPORT_SHEET_ID`:** Google Sheets ID containing `Leads by day`, `Funnel`, and `Pipeline runs` tabs (shared with the service account email)
 
 If `REPORT_SHEET_ID` is unset, the BigQuery ETL pipeline runs normally and skips Sheets publishing. When configured, a Sheets publishing error fails the workflow after the BigQuery run record is written.
 
@@ -135,7 +135,7 @@ If `REPORT_SHEET_ID` is unset, the BigQuery ETL pipeline runs normally and skips
 - **Reject-rate gate:** Fails the run if more than 20% of extracted contacts are rejected (`missing_email`, `invalid_email`, or `duplicate_email`).
 - **Email minimization:** Raw email addresses are never stored. Accepted contacts store a SHA-256 email hash (pseudonymous, not anonymous) and email domain.
 - **Partition idempotency:** `contacts` and `contact_rejects` use daily BigQuery partitions replaced via `WRITE_TRUNCATE` (and explicit partition deletion on zero-row loads).
-- **Aggregate-only BI boundary:** Google Sheets receives aggregate counts and run metadata only — raw emails, email hashes, HubSpot contact IDs, and raw error strings are excluded.
+- **Aggregate-only BI boundary:** Google Sheets receives aggregate counts and run metadata only; raw emails, email hashes, HubSpot contact IDs, and raw error strings are excluded.
 - **Synthetic data:** Designed for synthetic/test contacts; do not run against unauthorized personal data.
 
 ## Troubleshooting Data Mismatches
